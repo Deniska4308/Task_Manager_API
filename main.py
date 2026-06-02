@@ -22,7 +22,7 @@ async def init_db():
 
 #схеми для бд
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import String, DateTime, func, Boolean, Integer, ForeignKey, UniqueConstraint
+from sqlalchemy import String, DateTime, func, Boolean, Integer, ForeignKey, UniqueConstraint, false
 from typing import Optional, List
 
 from datetime import datetime
@@ -47,9 +47,10 @@ class Task(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(90))
     description: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
-    category: Mapped[str] = mapped_column(String(64))
-    status: Mapped[bool] = mapped_column(Boolean)
+    category: Mapped[Optional[str]] = mapped_column(String(64))
+    status: Mapped[bool] = mapped_column(Boolean, server_default=false())
     user_id: Mapped[int] = mapped_column(ForeignKey("user_table.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["User"] = relationship(back_populates="tasks")
 
@@ -80,8 +81,17 @@ class UserUpdate(BaseModel):
 class TaskOut(BaseModel):
     id: int
     title: str
-    description: Optional[str] = None
-    status: bool = False
+    description: Optional[str]
+    category: Optional[str] = None
+    status: bool
+    user_id: int
+    created_at: datetime
+
+class TaskPost(BaseModel):
+    title: str
+    description: Optional[str]
+    category: Optional[str] = None
+    user_id: int
 
 #fastAPI
 from fastapi import FastAPI, Depends, HTTPException
@@ -138,3 +148,11 @@ async def delete_user(uid: int, db: AsyncSession = Depends(get_db)):
     await db.delete(db_user)
     await db.commit()
     return db_user
+
+@app.post("/api/task", response_model=TaskOut)
+async def task_top(new_task: TaskPost, db: AsyncSession = Depends(get_db)):
+    db_task = Task(title=new_task.title, description=new_task.description, category=new_task.category, user_id=new_task.user_id)
+    db.add(db_task)
+    await db.commit()
+    await db.refresh(db_task)
+    return db_task
