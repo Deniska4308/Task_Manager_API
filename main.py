@@ -38,7 +38,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    tasks: Mapped[List["Task"]] = relationship(back_populates="user")
+    tasks: Mapped[List["Task"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 class Task(Base):
     """SQLAlchemy model"""
@@ -49,7 +49,7 @@ class Task(Base):
     description: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     category: Mapped[str] = mapped_column(String(64))
     status: Mapped[bool] = mapped_column(Boolean)
-    user_id: Mapped[int] = mapped_column(ForeignKey("user_table.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_table.id", ondelete="CASCADE"))
 
     user: Mapped["User"] = relationship(back_populates="tasks")
 
@@ -71,6 +71,17 @@ class UserPost(BaseModel):
     username: str
     email: Optional[str]
     password_hash: str
+
+class UserUpdate(BaseModel):
+    username: Optional[str] = None
+    email: Optional[str] = None
+    password_hash: Optional[str] = None
+
+class TaskOut(BaseModel):
+    id: int
+    title: str
+    description: Optional[str] = None
+    status: bool = False
 
 #fastAPI
 from fastapi import FastAPI, Depends, HTTPException
@@ -103,3 +114,27 @@ async def getUser(uid: int, db: AsyncSession = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user
+
+@app.put("/api/user/{uid}", response_model=UserOut)
+async def updateUser(upUser: UserUpdate, uid: int, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.id == uid))
+    db_user = result.scalars().first()
+
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    db_user.username = upUser.username if upUser.username is not None else db_user.username
+    db_user.email = upUser.email if upUser.email is not None else db_user.email
+    db_user.password_hash = upUser.password_hash if upUser.password_hash is not None else db_user.password_hash
+    await db.commit()
+    await db.refresh(db_user)
+
+    return db_user
+
+@app.delete("/api/user/{uid}", response_model=UserOut)
+async def delete_user(uid: int, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.id == uid))
+    db_user = result.scalars().first()
+    await db.delete(db_user)
+    await db.commit()
+    return db_user
