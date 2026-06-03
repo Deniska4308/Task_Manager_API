@@ -156,3 +156,9 @@ async def task_top(new_task: TaskPost, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(db_task)
     return db_task
+
+@app.get("/api/task", response_model=List[TaskOut])
+async def get_tasks(skip: int, limit: int = 10, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(Task).offset(skip).limit(limit))
+    db_tasks =result.scalars().all()
+    return db_tasks
