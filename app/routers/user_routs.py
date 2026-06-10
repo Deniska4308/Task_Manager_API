@@ -1,6 +1,7 @@
 from app.database import get_db, AsyncSession
 from app.models import User
 from app.schemas import UserPost, UserUpdate, UserOut
+from app.auth import hash_password, verify_password, UserLogin
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -16,7 +17,7 @@ router = APIRouter(
 #CRUD для юзера
 @router.post("/user", response_model=UserOut, tags=["User"])
 async def post_user(new_user: UserPost, db: AsyncSession = Depends(get_db)):
-    db_user = User(username=new_user.username, email=new_user.email, password_hash=new_user.password_hash)
+    db_user = User(username=new_user.username, email=new_user.email, password_hash=hash_password(new_user.password_hash))
     db.add(db_user)
     await db.commit()
     await db.refresh(db_user)
@@ -29,11 +30,14 @@ async def get_all_users(skip: int = Query(0, ge=0), limit: int = Query(5, ge=1, 
     return db_users
 
 @router.get("/user/{uid}", response_model=UserOut, tags=["User"])
-async def get_user(uid: int, db: AsyncSession = Depends(get_db)):
+async def get_user(uid: int, password_test: str, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.id == uid))
     user = result.scalars().first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if not verify_password(password_test, user.password_hash):
+        raise HTTPException(status_code=401, detail='Incorrect password')
+
     return user
 
 @router.put("/user/{uid}", response_model=UserOut, tags=["User"])

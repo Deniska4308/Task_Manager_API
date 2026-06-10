@@ -6,7 +6,7 @@ app = FastAPI()
 
 @app.get("/")
 async def main():
-    return "hello wordld"
+    return "Task Manager API"
 
 @app.on_event("startup")
 async def on_startup():
