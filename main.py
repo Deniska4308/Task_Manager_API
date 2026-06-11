@@ -1,5 +1,6 @@
 from app.database import init_db
 from app.routers import user_routs, task_routs
+from app import auth
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -14,3 +15,4 @@ async def on_startup():
 
 app.include_router(user_routs.router)
 app.include_router(task_routs.router)
+app.include_router(auth.router)

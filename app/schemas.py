@@ -8,13 +8,12 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: Optional[str]
-    password_hash: str
     created_at: datetime
 
 class UserPost(BaseModel):
     username: str
     email: Optional[str]
-    password_hash: str
+    password: str
 
 class UserUpdate(BaseModel):
     username: Optional[str] = None
