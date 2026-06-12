@@ -1,5 +1,4 @@
-from authx import AuthX, AuthXConfig
-from authx import TokenPayload
+from authx import AuthX, AuthXConfig, TokenPayload
 from pydantic import BaseModel
 
 

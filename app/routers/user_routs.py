@@ -63,7 +63,6 @@ async def delete_user(uid: int, db: AsyncSession = Depends(get_db)):
     await db.commit()
     return db_user
 
-@router.get("/me/tasks")
-async def get_tasks_for_me(, db: AsyncSession = Depends(get_db)):
-    token_payload = authx.verify_token()
-    return {"user_id": token_payload.sub}
+@router.get("/me")
+def get_me(payload: TokenPayload = Depends(authx.access_token_required)):
+    return {"user_id": payload.sub}
