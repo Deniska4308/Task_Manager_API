@@ -1,9 +1,13 @@
 from app.database import init_db
-from app.routers import user_routs, task_routs
+from app.routers import user_routs, task_routs, user_task_routs
 from app import auth
+from app.security import authx
 from fastapi import FastAPI
 
-app = FastAPI()
+app = FastAPI(
+    swagger_ui_parameters={"withCredentials": True}
+)
+authx.handle_errors(app)
 
 @app.get("/")
 async def main():
@@ -13,6 +17,8 @@ async def main():
 async def on_startup():
     await init_db()
 
+
+app.include_router(user_task_routs.router)
+app.include_router(auth.router)
 app.include_router(user_routs.router)
 app.include_router(task_routs.router)
-app.include_router(auth.router)

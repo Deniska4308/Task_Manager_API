@@ -59,7 +59,7 @@ async def login(user_input: UserLogin, response: Response, db: AsyncSession = De
         secure=True,
         samesite="lax",
         path="/",
-        max_age=1800
+        max_age=3600
     )
 
     return {"access_token": access_token, "token_type": "bearer"}

@@ -3,7 +3,7 @@ from sqlalchemy.ext.declarative import declarative_base
 
 DATABASE_URL = "sqlite+aiosqlite:///./app.db"
 
-engine = create_async_engine(DATABASE_URL, echo=True) #рбимо рушій
+engine = create_async_engine(DATABASE_URL, echo=False) #рбимо рушій
 AsyncSessionLocal = async_sessionmaker(bind=engine, expire_on_commit=True) #робимо сесію з допомогоб рушія
 
 

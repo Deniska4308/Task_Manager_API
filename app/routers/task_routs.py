@@ -20,7 +20,7 @@ async def task_post(new_task: TaskPost, db: AsyncSession = Depends(get_db)):
     await db.refresh(db_task)
     return db_task
 
-@router.get("/task", response_model=List[TaskOut])
+@router.get("/tasks", response_model=List[TaskOut])
 async def get_all_tasks(skip: int = Query(0, ge=0), limit: int = Query(5, ge=1, le=100), db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Task).offset(skip).limit(limit))
     db_tasks = result.scalars().all()
@@ -70,3 +70,4 @@ async def delete_task(eid: int, db: AsyncSession = Depends(get_db)):
     await db.delete(db_task)
     await db.commit()
     return db_task
+

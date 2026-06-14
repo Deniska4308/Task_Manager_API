@@ -29,10 +29,12 @@ class TaskOut(BaseModel):
     user_id: int
     created_at: datetime
 
-class TaskPost(BaseModel):
+class TaskPostUser(BaseModel):
     title: str
     description: Optional[str]
     category: Optional[str] = None
+
+class TaskPost(TaskPostUser):
     user_id: int
 
 class TaskUpdate(BaseModel):
