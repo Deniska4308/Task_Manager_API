@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from typing import List, Optional
 
@@ -16,11 +16,24 @@ router = APIRouter(
 
 
 @router.get("/task", response_model=List[TaskOut])
-async def get_tasks_for_me(status: Optional[str] = None, db: AsyncSession = Depends(get_db), payload: TokenPayload = Depends(authx.access_token_required)):
-    result = await db.execute(select(Task).where(Task.user_id == payload.sub))
-    user_tasks = result.scalars().all()
+async def get_tasks_for_me(status: Optional[bool] = None,
+                           category: Optional[str] = None,
+                           skip: int = Query(0, ge=0),
+                           limit: int = Query(10, ge=0, le=100),
+                           db: AsyncSession = Depends(get_db),
+                           payload: TokenPayload = Depends(authx.access_token_required)
+                           ):
 
-    return user_tasks
+    query = select(Task).where(Task.user_id == payload.sub)
+
+    if status is not None:
+        query = query.where(Task.status == status)
+
+    if category is not None:
+        query = query.where(Task.category == category)
+
+    result = await db.execute(query.offset(skip).limit(limit))
+    return result.scalars().all()
 
 @router.delete("/task", response_model=TaskOut)
 async def delete_tasks_for_me(eid: int, payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):

@@ -30,9 +30,12 @@ async def get_all_users(skip: int = Query(0, ge=0), limit: int = Query(5, ge=1, 
     db_users = result.scalars().all()
     return db_users
 
-@router.get("/user/{uid}", response_model=UserOut, tags=["User"])
+@router.get("/user", response_model=UserOut, tags=["User"])
 async def get_user(uid: int, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(User).where(User.id == uid))
+
+    query = select(User)
+
+    result = await db.execute(query.where(User.id == uid))
     user = result.scalars().first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
