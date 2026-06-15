@@ -7,16 +7,19 @@ from pydantic import BaseModel
 class UserOut(BaseModel):
     id: int
     username: str
+    role: Optional[str] = "user"
     email: Optional[str]
     created_at: datetime
 
 class UserPost(BaseModel):
     username: str
+    role: Optional[str] = "user"
     email: Optional[str]
     password: str
 
 class UserUpdate(BaseModel):
     username: Optional[str] = None
+    role: Optional[str] = "user"
     email: Optional[str] = None
     password_hash: Optional[str] = None
 

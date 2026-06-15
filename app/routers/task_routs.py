@@ -1,6 +1,7 @@
 from app.models import Task
 from app.database import get_db, AsyncSession
 from app.schemas import TaskPost, TaskUpdate, TaskOut
+from app.security import TokenPayload, authx
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -13,7 +14,7 @@ router = APIRouter(
 )
 
 @router.post("/task", response_model=TaskOut)
-async def task_post(new_task: TaskPost, db: AsyncSession = Depends(get_db)):
+async def task_post(new_task: TaskPost, payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):
     db_task = Task(title=new_task.title, description=new_task.description, category=new_task.category, user_id=new_task.user_id)
     db.add(db_task)
     await db.commit()
