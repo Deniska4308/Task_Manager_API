@@ -1,4 +1,4 @@
-from app.models import Task
+from app.models import Task, User
 from app.database import get_db, AsyncSession
 from app.schemas import TaskPost, TaskUpdate, TaskOut
 from app.security import TokenPayload, authx
@@ -15,6 +15,12 @@ router = APIRouter(
 
 @router.post("/task", response_model=TaskOut)
 async def task_post(new_task: TaskPost, payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.id == payload.sub))
+    db_user = result.scalars().first()
+
+    if db_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+
     db_task = Task(title=new_task.title, description=new_task.description, category=new_task.category, user_id=new_task.user_id)
     db.add(db_task)
     await db.commit()
@@ -26,8 +32,14 @@ async def get_all_tasks(skip: int = Query(0, ge=0),
                         limit: int = Query(5, ge=1, le=100),
                         status: Optional[bool] = None,
                         uid: Optional[int] = None,
+                        payload: TokenPayload = Depends(authx.access_token_required),
                         db: AsyncSession = Depends(get_db)
                         ):
+    user_result = await db.execute(select(User).where(User.id == payload.sub))
+    db_user = user_result.scalars().first()
+
+    if db_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     query = select(Task)
 
@@ -43,7 +55,13 @@ async def get_all_tasks(skip: int = Query(0, ge=0),
 
 
 @router.put("/task", response_model=TaskOut)
-async def update_task(eid: int, up_task: TaskUpdate, db: AsyncSession = Depends(get_db)):
+async def update_task(eid: int, up_task: TaskUpdate, payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):
+    user_result = await db.execute(select(User).where(User.id == payload.sub))
+    db_user = user_result.scalars().first()
+
+    if db_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+
     result = await db.execute(select(Task).where(Task.id == eid))
     db_task = result.scalars().first()
 
@@ -60,7 +78,13 @@ async def update_task(eid: int, up_task: TaskUpdate, db: AsyncSession = Depends(
     return db_task
 
 @router.delete("/task", response_model=TaskOut)
-async def delete_task(eid: int, db: AsyncSession = Depends(get_db)):
+async def delete_task(eid: int, payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):
+    user_result = await db.execute(select(User).where(User.id == payload.sub))
+    db_user = user_result.scalars().first()
+
+    if db_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+
     result = await db.execute(select(Task).where(Task.id == eid))
     db_task = result.scalars().first()
 

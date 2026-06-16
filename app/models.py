@@ -11,7 +11,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(30), unique=True)
-    role: Mapped[str] = mapped_column(String(60), nullable=False, server_default="role")
+    role: Mapped[str] = mapped_column(String(60), nullable=False, server_default="user")
     email: Mapped[Optional[str]] = mapped_column(String(90), unique=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
