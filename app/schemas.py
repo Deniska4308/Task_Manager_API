@@ -1,27 +1,32 @@
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 #Pydantic схеми
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, EmailStr
 
 class UserOut(BaseModel):
     id: int
     username: str
-    role: Optional[str] = "user"
+    role: Optional[str]
     email: Optional[str]
     created_at: datetime
+    user_avatar: Optional[str]
+
+class UserListOut(BaseModel):
+    items: List[UserOut]
+    userCount: Optional[int] = 0
 
 class UserPost(BaseModel):
-    username: str
-    role: Optional[str] = "user"
-    email: Optional[str]
-    password: str
+    username: str = Field(..., min_length=4)
+    email: Optional[str] = None
+    password: str = Field(..., min_length=6)
 
 class UserUpdate(BaseModel):
     username: Optional[str] = None
-    role: Optional[str] = "user"
+    role: Optional[str]
     email: Optional[str] = None
     password_hash: Optional[str] = None
+    user_avatar: Optional[str] = None
 
 class TaskOut(BaseModel):
     id: int

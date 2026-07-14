@@ -18,11 +18,12 @@ class UserLogin(BaseModel):
     password: str
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from fastapi import APIRouter, Depends, HTTPException, Response
 from app.models import User
 from app.schemas import UserPost, UserOut
 from app.database import AsyncSession, get_db
-
+from app.utils.utils import random_avatar
 
 router = APIRouter(
     prefix='/api',
@@ -31,10 +32,34 @@ router = APIRouter(
 
 @router.post("/register", response_model=UserOut)
 async def register(new_user: UserPost, db: AsyncSession = Depends(get_db)):
-    db_user = User(username=new_user.username, email=new_user.email, password_hash=hash_password(new_user.password))
-    db.add(db_user)
-    await db.commit()
-    await db.refresh(db_user)
+    db_user = User(username=new_user.username, email=new_user.email, password_hash=hash_password(new_user.password), user_avatar=random_avatar(), role='user')
+
+    try:
+        db.add(db_user)
+        await db.commit()
+        await db.refresh(db_user)
+    except IntegrityError as e:
+        await db.rollback()
+        error_msg = str(e.orig).lower()
+
+        if 'email' in error_msg:
+            raise HTTPException(
+                status_code=400,
+                detail='Користувач з таким email вже існує'
+            )
+        if 'username' in error_msg:
+            raise HTTPException(
+                status_code=400,
+                detail='Користувач з таким username вже існує'
+            )
+
+        raise HTTPException(
+            status_code=400,
+            detail="Помилка валідації даних бази даних"
+        )
+
+
+
     return db_user
 
 @router.post("/login")

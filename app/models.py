@@ -14,6 +14,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(60), nullable=False, server_default="user")
     email: Mapped[Optional[str]] = mapped_column(String(90), unique=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(128))
+    user_avatar: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     tasks: Mapped[List["Task"]] = relationship(back_populates="user", cascade="all, delete-orphan")

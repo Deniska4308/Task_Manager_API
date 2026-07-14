@@ -1,14 +1,12 @@
 from app.database import get_db, AsyncSession
 from app.models import User, Task
-from app.schemas import UserPost, UserUpdate, UserOut, TaskOut
+from app.schemas import UserPost, UserUpdate, UserOut, TaskOut, UserListOut
 from app.auth import hash_password
 from app.security import authx, TokenPayload
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
-
-from typing import List
-
+from fastapi.responses import FileResponse
+from sqlalchemy import select, func, Select
 
 router = APIRouter(
     tags=["User"],
@@ -24,11 +22,17 @@ async def post_user(new_user: UserPost, db: AsyncSession = Depends(get_db)):
     await db.refresh(db_user)
     return db_user
 
-@router.get("/users_list", response_model=List[UserOut], tags=["User"])
+@router.get("/users_list", response_model=UserListOut, tags=["User"])
 async def get_all_users(skip: int = Query(0, ge=0), limit: int = Query(5, ge=1, le=100), db: AsyncSession = Depends(get_db)):
+    count = await db.scalar(
+        select(func.count()).select_from(User)
+    )
     result = await db.execute(select(User).offset(skip).limit(limit))
     db_users = result.scalars().all()
-    return db_users
+    return {
+        "items": db_users,
+        "userCount": count
+    }
 
 @router.get("/user", response_model=UserOut, tags=["User"])
 async def get_user(uid: int, db: AsyncSession = Depends(get_db)):
@@ -66,6 +70,11 @@ async def delete_user(uid: int, db: AsyncSession = Depends(get_db)):
     await db.commit()
     return db_user
 
-@router.get("/me")
-def get_me(payload: TokenPayload = Depends(authx.access_token_required)):
-    return {"user_id": payload.sub}
+@router.get("/me", response_model=UserOut)
+async def get_me(payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.id == payload.sub))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="user not found")
+    return user
+
