@@ -58,8 +58,6 @@ async def register(new_user: UserPost, db: AsyncSession = Depends(get_db)):
             detail="Помилка валідації даних бази даних"
         )
 
-
-
     return db_user
 
 @router.post("/login")

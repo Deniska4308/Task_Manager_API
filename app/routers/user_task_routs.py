@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 
 from app.schemas import TaskOut, TaskPost, TaskPostUser, TaskUpdate
@@ -50,10 +51,23 @@ async def delete_tasks_for_me(eid: int, payload: TokenPayload = Depends(authx.ac
 @router.post("/task", response_model=TaskOut)
 async def post_tasks_for_me(new_task: TaskPostUser, payload: TokenPayload = Depends(authx.access_token_required), db: AsyncSession = Depends(get_db)):
     user_task = Task(title=new_task.title, description=new_task.description, category=new_task.category, user_id=payload.sub)
-    db.add(user_task)
+    try:
+        db.add(user_task)
+        await db.commit()
+        await db.refresh(user_task)
+    except IntegrityError as e:
+        await db.rollback()
+        error_msg = str(e.orig).lower()
 
-    await db.commit()
-    await db.refresh(user_task)
+        if 'task' in error_msg:
+            raise HTTPException(status_code=400, detail='Таска вже існує')
+
+        raise HTTPException(
+            status_code=400,
+            detail="Помилка валідації даних бази даних"
+        )
+
+
     return user_task
 
 @router.put("/task", response_model=TaskOut)
